@@ -16,10 +16,12 @@ class Config:
 
     JSON_SORT_KEYS = False
 
-    FRONTEND_ORIGIN = os.getenv(
-        "FRONTEND_ORIGIN",
-        "http://localhost:5173"
-    )
+    # Se aceptan ambos hostname para que la API funcione tanto con
+    # localhost como con 127.0.0.1 durante el desarrollo.
+    FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN") or [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     # Velocidad optimista utilizada por la heurística de A*.
     HEURISTIC_SPEED_KPH = 60.0

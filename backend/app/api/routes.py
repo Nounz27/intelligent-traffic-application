@@ -1,13 +1,14 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.schemas.route_schema import RouteRequest
-from app.services.route_service import calculate_route
+from app.services.route_service import calculate_route, summarize_comparison
 
 routes_bp = Blueprint(
     "routes",
     __name__,
     url_prefix="/api/routes"
 )
+
 
 def get_route_request():
     """Obtiene y valida los datos JSON de una solicitud."""
@@ -18,6 +19,7 @@ def get_route_request():
         raise ValueError("Debes enviar un cuerpo JSON válido.")
 
     return RouteRequest.from_dict(data)
+
 
 def calculate_for_algorithm(route_request, algorithm: str):
     """Ejecuta el cálculo con un algoritmo específico."""
@@ -32,8 +34,11 @@ def calculate_for_algorithm(route_request, algorithm: str):
         algorithm=algorithm,
         include_return=route_request.include_return,
         graph_data=graph_data,
-        road_data=road_data
+        road_data=road_data,
+        traffic_scenario=route_request.traffic_scenario,
+        traffic_profile=route_request.traffic_profile,
     )
+
 
 @routes_bp.post("/compute")
 def compute_route():
@@ -54,6 +59,7 @@ def compute_route():
             "error": str(error)
         }), 400
 
+
 @routes_bp.post("/compare")
 def compare_routes():
     """Compara A* y Dijkstra para la misma solicitud."""
@@ -73,7 +79,8 @@ def compare_routes():
 
         return jsonify({
             "astar": astar_result,
-            "dijkstra": dijkstra_result
+            "dijkstra": dijkstra_result,
+            "summary": summarize_comparison(astar_result, dijkstra_result),
         }), 200
 
     except ValueError as error:

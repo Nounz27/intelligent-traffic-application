@@ -4,13 +4,13 @@
 
 Aplicación web académica para la planificación y el cálculo de rutas de distribución de productos médicos entre laboratorios farmacéuticos y farmacias o boticas de Lima Metropolitana.
 
-El proyecto utiliza algoritmos de búsqueda en grafos para calcular recorridos considerando los tiempos estimados de desplazamiento entre establecimientos. Además, permite comparar los resultados obtenidos mediante los algoritmos A* y Dijkstra.
+El proyecto utiliza algoritmos de búsqueda en grafos sobre la red vial de Lima Metropolitana para calcular recorridos considerando el tráfico estimado en cada tramo. El usuario elige A*, Dijkstra o ambos; solo al elegir ambos se muestra la comparación en vivo.
 
 ## Descripción del proyecto
 
 La aplicación busca apoyar la planificación de recorridos de vehículos encargados de distribuir productos médicos desde un laboratorio farmacéutico hacia diferentes farmacias y boticas.
 
-Para representar el problema se utiliza un grafo dirigido cuyos nodos corresponden a establecimientos farmacéuticos y cuyas aristas representan conexiones entre ellos. Cada conexión contiene información sobre la distancia estimada y el tiempo estimado de desplazamiento.
+Para representar el problema se utiliza el grafo dirigido de la red vial de Lima (OpenStreetMap). Cada establecimiento se asocia al nodo vial más cercano y cada arista contiene distancia, velocidad, clase de vía, corredor y un factor de congestión estimado por tramo.
 
 El usuario puede seleccionar un laboratorio de origen, una farmacia de destino y, opcionalmente, establecimientos intermedios por los que debe pasar el recorrido.
 
@@ -30,9 +30,13 @@ El sistema calcula la ruta solicitada mediante el algoritmo seleccionado y permi
 
 - Cálculo de rutas mediante el algoritmo de Dijkstra.
 
-- Comparación de los resultados de ambos algoritmos.
+- Comparación automática de A* y Dijkstra en cada cálculo, con tabla de métricas y visualización simultánea de ambos recorridos en el mapa.
 
-- Obtención de métricas del recorrido, como distancia estimada, tiempo estimado y cantidad de nodos explorados.
+- Modelado de tráfico por tramo vial: clase de vía, avenidas/corredores de Lima, cantidad de carriles y variación determinista por arista.
+
+- Selección de escenario de congestión y franja horaria (hora punta, valle o noche).
+
+- Obtención de métricas del recorrido, como distancia estimada, tiempo estimado, cantidad de nodos explorados y tiempo estimado de retorno.
 
 - Opción para calcular un recorrido de retorno desde la farmacia de destino hasta el laboratorio de origen.
 
@@ -142,7 +146,7 @@ intelligent-traffic-application/
 
 ## Dataset
 
-La aplicación utiliza dos archivos CSV ubicados en data/processed/.
+La aplicación utiliza los archivos ubicados en `data/processed/`.
 
 ### 1. nodos_establecimientos_lima.csv
 
@@ -190,23 +194,41 @@ Entre sus principales campos se encuentran:
 
 El archivo contiene 9,618 conexiones dirigidas.
 
+### 3. red_vial_lima.graphml y establecimientos_contraste_vial.csv
+
+`red_vial_lima.graphml` contiene la red vial dirigida de Lima (calles, avenidas y vías expresas), con longitud, velocidad, clase de vía, nombre, carriles y geometría por arista. `establecimientos_contraste_vial.csv` asocia cada establecimiento con el nodo vial cercano.
+
+El costo de cada tramo se calcula con:
+
+```text
+factor = clase_vial × corredor × tramo × escenario × franja_horaria
+tiempo_min = distancia_km / (velocidad_kph / factor) × 60
+```
+
+El factor de corredor aumenta la congestión en avenidas como Javier Prado, Latin America, Paseo de la República, Túpac Amaru o la Panamericana. El factor de tramo es determinista (hash de la arista) y considera la cantidad de carriles.
+
 > **Importante:** las distancias y los tiempos de desplazamiento corresponden a valores modelados. La aplicación no consulta información de tráfico en tiempo real.
 
 ## Algoritmos implementados
 
 ### A*
 
-El algoritmo A* busca una ruta de menor tiempo estimado utilizando el costo acumulado del recorrido y una heurística basada en la distancia geográfica entre los establecimientos.
-
-Para calcular la heurística se utiliza la distancia de Haversine y una velocidad de referencia de 60 km/h.
+A* busca la ruta de **menor tiempo considerando el tráfico por tramo**. El costo acumulado usa los minutos estimados de cada arista y la heurística es la distancia de Haversine al destino dividida entre la velocidad efectiva máxima de la red, lo que mantiene la heurística admisible.
 
 ### Dijkstra
 
-El algoritmo de Dijkstra calcula una ruta de menor costo acumulado utilizando los tiempos estimados asociados a las conexiones del grafo.
+Dijkstra busca la ruta de **menor distancia vial** (kilómetros), sin considerar la congestión. Esto permite comparar objetivos distintos: la ruta más corta no siempre es la más rápida cuando el tráfico de Lima se modela por avenida y tramo.
 
 ### Comparación
 
-La aplicación permite ejecutar ambos algoritmos para una misma solicitud y consultar sus resultados, incluyendo las métricas del recorrido y la cantidad de nodos explorados.
+Cuando se elige un solo algoritmo, la interfaz muestra únicamente su recorrido. Al elegir **A* + Dijkstra**, la interfaz muestra:
+
+- El card «Resumen de ruta» se oculta al comparar ambos algoritmos.
+- Una comparación en vivo con distancia, tiempo total, retorno, tiempo en vías, entregas, nodos explorados y tiempo de ejecución de cada algoritmo.
+- Ambos recorridos superpuestos en el mapa (A* en ámbar, Dijkstra en azul discontinuo) y el retorno en violeta.
+- Un análisis detallado con tabla de métricas e interpretación de diferencias, disponible desde el botón «Comparar A* y Dijkstra (análisis completo)» de la configuración.
+
+Las métricas de tiempo de ambos algoritmos se calculan siempre con el mismo modelo de tráfico, de modo que la comparación sea válida aunque los objetivos de búsqueda sean distintos.
 
 ## Requisitos previos
 
@@ -269,7 +291,7 @@ python run.py
 El backend estará disponible en:
 
 ```text
-http://127.0.0.1:5000
+http://127.0.0.1:5000 | http://127.0.0.1:5000/api/health
 ```
 
 La API carga los archivos CSV y construye la representación del grafo durante el inicio del servidor.
@@ -346,7 +368,9 @@ Ejemplo del cuerpo de la solicitud:
   "destination_id": "F-01149",
   "waypoint_ids": [],
   "algorithm": "astar",
-  "include_return": false
+  "include_return": true,
+  "traffic_scenario": "moderado",
+  "traffic_profile": "hora_punta"
 }
 ```
 
@@ -360,7 +384,11 @@ Los campos representan:
 
 - `algorithm`: algoritmo de búsqueda (astar o dijkstra).
 
-- `include_return`: indica si se debe intentar calcular el retorno al laboratorio.
+- `include_return`: indica si se debe intentar calcular el retorno al laboratorio. El tiempo de retorno se publica en `outbound.metrics.return_time_min`.
+
+- `traffic_scenario`: escenario general (`fluido`, `moderado` o `alto`).
+
+- `traffic_profile`: franja horaria (`hora_punta`, `valle` o `noche`).
 
 ### Comparación de algoritmos
 
@@ -369,7 +397,7 @@ POST /api/routes/compare
 Content-Type: application/json
 ```
 
-Recibe la misma estructura de datos que el endpoint de cálculo, pero ejecuta A* y Dijkstra para comparar sus resultados.
+Recibe la misma estructura de datos que el endpoint de cálculo, ejecuta A* y Dijkstra y devuelve `astar`, `dijkstra` y un objeto `summary` con las diferencias de tiempo, distancia, nodos explorados e indicador de rutas distintas. El frontend usa este endpoint únicamente cuando se elige la opción «A* + Dijkstra» o al abrir el análisis completo.
 
 ## Pruebas
 
@@ -381,7 +409,7 @@ Para ejecutarlas, ingresar a la carpeta backend con el entorno virtual activado 
 python -m pytest
 ```
 
-Las pruebas actuales verifican que A* y Dijkstra encuentren el camino esperado en un grafo de prueba y que el costo calculado sea correcto.
+Las pruebas verifican que A* y Dijkstra encuentren el camino esperado, que sus objetivos pueden producir rutas distintas, que el modelo de tráfico varía por corredor y franja horaria, que el tiempo de retorno se expone como métrica y que la validación de la solicitud acepta el perfil de tráfico correcto.
 
 ## Estado del proyecto
 

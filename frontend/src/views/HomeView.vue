@@ -6,7 +6,6 @@ import {
   RotateCcw,
   GitCompareArrows,
   Play,
-  AlertCircle,
   Truck,
   SlidersHorizontal
 } from 'lucide-vue-next'
@@ -16,6 +15,7 @@ import EstablishmentSelect from '../components/EstablishmentSelect.vue'
 import WaypointList from '../components/WaypointList.vue'
 import RouteSummary from '../components/RouteSummary.vue'
 import RouteVisualization from '../components/RouteVisualization.vue'
+import AlgorithmComparison from '../components/AlgorithmComparison.vue'
 import ComparisonModal from '../components/ComparisonModal.vue'
 
 import { api } from '../services/api'
@@ -30,6 +30,8 @@ const waypoints = ref([])
 
 const algorithm = ref('astar')
 const includeReturn = ref(false)
+const trafficScenario = ref('moderado')
+const trafficProfile = ref('hora_punta')
 
 // APPLICATION STATE
 const connected = ref(false)
@@ -40,6 +42,7 @@ const errorMessage = ref('')
 const routeResult = ref(null)
 const returnResult = ref(null)
 const comparison = ref(null)
+const modalComparison = ref(null)
 const showComparisonModal = ref(false)
 
 // FILTERED ESTABLISHMENTS
@@ -63,37 +66,12 @@ onMounted(async () => {
       api.getEstablishments()
     ])
 
-    console.log('HEALTH JSON:', JSON.stringify(health))
+    const loadedEstablishments = data?.establishments ?? data?.items ?? []
+    establishments.value = Array.isArray(loadedEstablishments)
+      ? loadedEstablishments
+      : []
 
-    console.log('DATA JSON:', JSON.stringify(data))
-
-    console.log('DATA TYPE:', typeof data)
-
-    console.log('DATA IS ARRAY:', Array.isArray(data))
-
-    console.log(
-      'ESTABLISHMENTS:',
-      data?.establishments
-    )
-
-    console.log(
-      'ESTABLISHMENTS IS ARRAY:',
-      Array.isArray(data?.establishments)
-    )
-
-    establishments.value =
-      data.establishments || data.items || []
-
-    console.log(
-      'FINAL ESTABLISHMENTS:',
-      establishments.value.length
-    )
-
-    console.log('LABORATORIES:', laboratories.value.length)
-
-    console.log('PHARMACIES:', pharmacies.value.length)
-
-    connected.value = Boolean(health)
+    connected.value = Boolean(health) && establishments.value.length > 0
 
   } catch (error) {
     console.error('ERROR:', error)
@@ -167,20 +145,25 @@ function buildPayload() {
 
     waypoint_ids: [...waypoints.value],
 
-    algorithm: algorithm.value,
+    // El endpoint de comparación ignora este campo; se envía un algoritmo
+    // válido cuando el usuario elige la opción "Ambos".
+    algorithm: algorithm.value === 'both' ? 'astar' : algorithm.value,
 
-    include_return: includeReturn.value
+    include_return: includeReturn.value,
+    traffic_scenario: trafficScenario.value,
+    traffic_profile: trafficProfile.value
   }
 }
 
 // CALCULATE ROUTE
 
-async function calculateRoute(compare = false) {
+async function calculateRoute() {
   errorMessage.value = ''
 
   routeResult.value = null
   returnResult.value = null
   comparison.value = null
+  modalComparison.value = null
   showComparisonModal.value = false
 
   const validationError = validateForm()
@@ -195,23 +178,18 @@ async function calculateRoute(compare = false) {
   try {
     const payload = buildPayload()
 
-    if (compare) {
+    if (algorithm.value === 'both') {
       const result = await api.compareRoutes(payload)
 
       comparison.value = result
-
-      // Abrir el modal únicamente cuando
-      // la comparación haya finalizado.
-      showComparisonModal.value = true
-
+      routeResult.value = result.astar?.outbound ?? null
+      returnResult.value = result.astar?.return_route ?? null
     } else {
       const result = await api.computeRoute(payload)
 
+      comparison.value = null
       routeResult.value = result.outbound
       returnResult.value = result.return_route
-
-      returnAvailable.value = result.return_available
-      returnMessage.value = result.return_message
     }
 
   } catch (error) {
@@ -223,12 +201,54 @@ async function calculateRoute(compare = false) {
   }
 }
 
+async function compareAndOpenModal() {
+  errorMessage.value = ''
+
+  const validationError = validateForm()
+
+  if (validationError) {
+    errorMessage.value = validationError
+    return
+  }
+
+  loading.value = true
+
+  try {
+    // La comparación del modal es independiente de la ruta visible en el mapa.
+    modalComparison.value = await api.compareRoutes(buildPayload())
+    showComparisonModal.value = true
+
+  } catch (error) {
+    errorMessage.value =
+      error.message || 'No se pudo comparar los algoritmos.'
+
+  } finally {
+    loading.value = false
+  }
+}
+
 const astarResult = computed(() =>
-  comparison.value?.astar?.outbound ?? null
+  comparison.value?.astar ?? null
 )
 
 const dijkstraResult = computed(() =>
-  comparison.value?.dijkstra?.outbound ?? null
+  comparison.value?.dijkstra ?? null
+)
+
+const comparisonSummary = computed(() =>
+  comparison.value?.summary ?? null
+)
+
+const modalAstarResult = computed(() =>
+  modalComparison.value?.astar ?? null
+)
+
+const modalDijkstraResult = computed(() =>
+  modalComparison.value?.dijkstra ?? null
+)
+
+const modalSummary = computed(() =>
+  modalComparison.value?.summary ?? null
 )
 
 
@@ -241,10 +261,14 @@ function resetForm() {
 
   algorithm.value = 'astar'
   includeReturn.value = false
+  trafficScenario.value = 'moderado'
+  trafficProfile.value = 'hora_punta'
 
   routeResult.value = null
   returnResult.value = null
   comparison.value = null
+  modalComparison.value = null
+  showComparisonModal.value = false
 
   errorMessage.value = ''
 }
@@ -376,7 +400,7 @@ function resetForm() {
                 @click="algorithm = 'astar'"
               >
                 <strong>A*</strong>
-                <small>Principal</small>
+                <small>Ruta más rápida</small>
               </button>
 
               <button
@@ -385,11 +409,49 @@ function resetForm() {
                 @click="algorithm = 'dijkstra'"
               >
                 <strong>Dijkstra</strong>
-                <small>Alternativo</small>
+                <small>Ruta más corta</small>
+              </button>
+
+              <button
+                type="button"
+                class="compare-algorithm-option"
+                :class="{ active: algorithm === 'both' }"
+                @click="algorithm = 'both'"
+              >
+                <strong>A* + Dijkstra</strong>
+                <small>Comparación en vivo</small>
               </button>
 
             </div>
 
+          </label>
+
+          <!-- TRAFFIC SCENARIO -->
+
+          <label class="field traffic-scenario-field">
+            <span class="field-label">Escenario de congestión estimada</span>
+            <select v-model="trafficScenario" class="traffic-select">
+              <option value="fluido">Fluido</option>
+              <option value="moderado">Moderado (predeterminado)</option>
+              <option value="alto">Alto</option>
+            </select>
+            <small class="field-help">
+              Modelo estimado por clase vial, corredor y tramo; no representa tráfico en tiempo real.
+            </small>
+          </label>
+
+          <!-- TRAFFIC PROFILE -->
+
+          <label class="field traffic-scenario-field">
+            <span class="field-label">Franja horaria</span>
+            <select v-model="trafficProfile" class="traffic-select">
+              <option value="hora_punta">Hora punta (7-9 / 17-20)</option>
+              <option value="valle">Hora valle</option>
+              <option value="noche">Noche</option>
+            </select>
+            <small class="field-help">
+              La misma ruta puede cambiar según la congestión de cada avenida o calle en la franja elegida.
+            </small>
           </label>
 
           <!-- RETURN OPTION -->
@@ -421,7 +483,7 @@ function resetForm() {
             <button
               class="primary-button"
               :disabled="loading"
-              @click="calculateRoute(false)"
+              @click="calculateRoute"
             >
               <Play :size="16" />
 
@@ -443,10 +505,10 @@ function resetForm() {
           <button
             class="compare-button"
             :disabled="loading"
-            @click="calculateRoute(true)"
+            @click="compareAndOpenModal"
           >
             <GitCompareArrows :size="16" />
-            Comparar A* y Dijkstra
+            Comparar A* y Dijkstra (análisis completo)
           </button>
 
         </section>
@@ -456,21 +518,35 @@ function resetForm() {
         <div class="results-column">
 
           <RouteSummary
+            v-if="algorithm !== 'both'"
             :result="routeResult"
+            :return-result="returnResult"
             :loading="loading"
+          />
+
+          <AlgorithmComparison
+            :astar="astarResult?.outbound"
+            :dijkstra="dijkstraResult?.outbound"
+            :summary="comparisonSummary"
           />
 
           <RouteVisualization
             :result="routeResult"
             :return-result="returnResult"
+            :comparison-result="dijkstraResult?.outbound"
+            :comparison-mode="Boolean(astarResult && dijkstraResult)"
+            :active-algorithm="algorithm"
           />
 
           <!-- COMPARISON -->
 
           <ComparisonModal
-            v-if="showComparisonModal && astarResult && dijkstraResult"
-            :astar="astarResult"
-            :dijkstra="dijkstraResult"
+            v-if="showComparisonModal && modalAstarResult && modalDijkstraResult"
+            :astar="modalAstarResult.outbound"
+            :dijkstra="modalDijkstraResult.outbound"
+            :astar-return="modalAstarResult.return_route"
+            :dijkstra-return="modalDijkstraResult.return_route"
+            :summary="modalSummary"
             @close="showComparisonModal = false"
           />
           

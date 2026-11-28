@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 /* ================================
@@ -491,6 +490,11 @@ button {
   grid-template-columns: 1fr 1fr;
 
   gap: 8px;
+}
+
+.algorithm-options .compare-algorithm-option {
+  grid-column: 1 / -1;
+  height: 45px;
 }
 
 .algorithm-options button {
@@ -1241,3 +1245,18 @@ footer span {
   }
 
 }
+
+/* Selector del escenario estimado de congestión. */
+.traffic-scenario-field { margin-top: 18px; }
+.traffic-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d7e2e9;
+  border-radius: 10px;
+  background: #fff;
+  color: #183247;
+  outline: none;
+}
+.traffic-select:focus { border-color: #1687a9; box-shadow: 0 0 0 3px rgba(22, 135, 169, .12); }
+.field-help { display: block; margin-top: 7px; color: #718596; font-size: 11px; line-height: 1.45; }

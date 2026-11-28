@@ -44,7 +44,9 @@ http://127.0.0.1:5000/api
 - Selección de farmacia de destino.
 - Selección de farmacias intermedias.
 - Reordenamiento de puntos intermedios.
-- Selección de algoritmo A* o Dijkstra.
-- Retorno opcional al laboratorio.
-- Visualización de resultados.
-- Comparación de algoritmos.
+- Selección de algoritmo: A*, Dijkstra o ambos.
+- Una búsqueda con un solo algoritmo muestra únicamente esa ruta.
+- Comparación en vivo y visualización simultánea solo al elegir A* + Dijkstra (el resumen de ruta se oculta).
+- Escenario de congestión y franja horaria por tramo vial.
+- Retorno opcional al laboratorio, con su tiempo estimado en el resumen.
+- Visualización de resultados sobre la red vial de Lima.

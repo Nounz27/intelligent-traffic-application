@@ -16,6 +16,12 @@ El usuario puede seleccionar un laboratorio de origen, una farmacia de destino y
 
 El sistema calcula la ruta solicitada mediante el algoritmo seleccionado y permite comparar los resultados de A* y Dijkstra para una misma configuración.
 
+## Documentación por carpeta
+
+- [`frontend/README.md`](frontend/README.md): interfaz Vue, componentes, flujo de uso y consumo de la API.
+- [`backend/README.md`](backend/README.md): API Flask, algoritmos, servicios, modelo de tráfico y pruebas.
+- [`data/README.md`](data/README.md): archivos procesados, columnas y relación entre establecimientos y red vial.
+
 ## Funcionalidades
 
 - Consulta y carga de establecimientos farmacéuticos disponibles.
@@ -115,9 +121,11 @@ intelligent-traffic-application/
 │   │
 │   ├── requirements.txt
 |   ├── check_return.py
+│   ├── README.md
 │   └── run.py
 │
 ├── data/
+│   ├── README.md
 │   └── processed/
 │       ├── nodos_establecimientos_lima.csv
 │       ├── aristas_rutas_modeladas.csv
@@ -139,6 +147,7 @@ intelligent-traffic-application/
 │   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
+│   ├── README.md
 │   └── vite.config.js
 │
 └── README.md
@@ -246,13 +255,13 @@ Para ejecutar la aplicación se deben iniciar el backend y el frontend por separ
 
 ### 1. Clonar el repositorio
 
-```text
+```bash
 git clone <URL_DEL_REPOSITORIO>`
 ```
 
 Ingresar al directorio del proyecto:
 
-```text
+```bash
 cd intelligent-traffic-application
 ```
 
@@ -260,37 +269,37 @@ cd intelligent-traffic-application
 
 Ingresar a la carpeta del backend:
 
-```text
+```bash
 cd backend
 ```
 
 Crear un entorno virtual:
 
-```text
+```bash
 python -m venv .venv
 ```
 
 Activar el entorno virtual en Windows:
 
-```text
+```bash
 .venv\Scripts\Activate.ps1
 ```
 
 Instalar las dependencias:
 
-```text
+```bash
 pip install -r requirements.txt
 ```
 
 Iniciar el servidor:
 
-```text
+```bash
 python run.py
 ```
 
 El backend estará disponible en:
 
-```text
+```bash
 http://127.0.0.1:5000 | http://127.0.0.1:5000/api/health
 ```
 
@@ -300,31 +309,31 @@ La API carga los archivos CSV y construye la representación del grafo durante e
 
 Abrir una segunda terminal y regresar al directorio raíz del proyecto:
 
-```text
+```bash
 cd frontend
 ```
 
 Instalar las dependencias:
 
-```text
+```bash
 npm install
 ```
 
 Crear el archivo .env a partir del archivo de ejemplo .env.example:
 
-```text
+```bash
 VITE_API_BASE_URL=http://127.0.0.1:5000/api
 ```
 
 Iniciar el servidor de desarrollo:
 
-```text
+```bash
 npm run dev
 ```
 
 El frontend estará disponible en:
 
-```text
+```bash
 http://localhost:5173
 ```
 
@@ -362,7 +371,7 @@ Content-Type: application/json
 
 Ejemplo del cuerpo de la solicitud:
 
-```text
+```json
 {
   "origin_id": "L-001",
   "destination_id": "F-01149",
@@ -405,7 +414,7 @@ El backend incluye pruebas unitarias para comprobar el funcionamiento de los alg
 
 Para ejecutarlas, ingresar a la carpeta backend con el entorno virtual activado y ejecutar:
 
-```text
+```bash
 python -m pytest
 ```
 

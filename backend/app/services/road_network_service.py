@@ -144,6 +144,17 @@ def load_road_network(graphml_file: Path, mapping_file: Path, establishment_ids)
         raise FileNotFoundError(f"No se encontró el mapeo vial: {mapping_file}")
 
     graph = nx.read_graphml(graphml_file)
+
+    # GraphML guarda los ids de nodo como texto. El CSV de mapeo y el resto
+    # de la aplicación trabajan con enteros, igual que hacía osmnx.
+    def _normalize_node_id(value):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return value
+
+    graph = nx.relabel_nodes(graph, _normalize_node_id, copy=False)
+    
     if not graph.is_directed():
         raise ValueError("La red vial debe ser dirigida.")
 

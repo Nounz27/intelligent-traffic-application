@@ -5,7 +5,7 @@ import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
-import osmnx as ox
+import networkx as nx
 import pandas as pd
 
 
@@ -143,7 +143,7 @@ def load_road_network(graphml_file: Path, mapping_file: Path, establishment_ids)
     if not mapping_file.exists():
         raise FileNotFoundError(f"No se encontró el mapeo vial: {mapping_file}")
 
-    graph = ox.io.load_graphml(filepath=graphml_file)
+    graph = nx.read_graphml(graphml_file)
     if not graph.is_directed():
         raise ValueError("La red vial debe ser dirigida.")
 

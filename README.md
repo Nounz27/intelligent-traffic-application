@@ -130,7 +130,8 @@ intelligent-traffic-application/
 │       ├── nodos_establecimientos_lima.csv
 │       ├── aristas_rutas_modeladas.csv
 |       ├── establecimientos_contraste_vial.csv
-|       └── red_vial_lima.graphml
+|       ├── red_vial_lima.graphml
+|       └── red_vial_lima_compact.pkl.gz
 │
 ├── frontend/
 │   ├── public/
@@ -205,7 +206,7 @@ El archivo contiene 9,618 conexiones dirigidas.
 
 ### 3. red_vial_lima.graphml y establecimientos_contraste_vial.csv
 
-`red_vial_lima.graphml` contiene la red vial dirigida de Lima (calles, avenidas y vías expresas), con longitud, velocidad, clase de vía, nombre, carriles y geometría por arista. `establecimientos_contraste_vial.csv` asocia cada establecimiento con el nodo vial cercano.
+`red_vial_lima.graphml` contiene la red vial dirigida de Lima (calles, avenidas y vías expresas), con longitud, velocidad, clase de vía, nombre, carriles y geometría por arista. `red_vial_lima_compact.pkl.gz` guarda esos mismos datos en el formato compacto que carga el backend, generado con `backend/scripts/build_compact_graph.py`. `establecimientos_contraste_vial.csv` asocia cada establecimiento con el nodo vial cercano.
 
 El costo de cada tramo se calcula con:
 

@@ -1,16 +1,39 @@
-import networkx as nx
+from collections import deque
 
 from app import create_app
+from app.services.road_network_service import get_traffic_network
+
+
+def descendants(adjacency, start):
+    """Nodos alcanzables desde ``start`` usando la lista de adyacencia."""
+
+    reachable = set()
+    pending = deque([start])
+
+    while pending:
+        current = pending.popleft()
+        for edge in adjacency.get(current, []):
+            neighbor = edge["destination"]
+            if neighbor not in reachable:
+                reachable.add(neighbor)
+                pending.append(neighbor)
+
+    return reachable
 
 
 app = create_app()
 
 graph_data = app.extensions["graph_data"]
 road_data = app.extensions["road_data"]
+traffic_network = get_traffic_network(road_data)
+adjacency = traffic_network["adjacency"]
 
-G = road_data["graph"]
-
-reverse_graph = G.reverse(copy=False)
+reverse_adjacency = {}
+for origin, edges in adjacency.items():
+    for edge in edges:
+        reverse_adjacency.setdefault(edge["destination"], []).append({
+            "destination": origin,
+        })
 
 establishments = graph_data["nodes"]
 
@@ -36,13 +59,13 @@ for laboratory_id in laboratories:
 
     # Nodos alcanzables desde el laboratorio.
     reachable_from_lab = (
-        nx.descendants(G, laboratory_node)
+        descendants(adjacency, laboratory_node)
         | {laboratory_node}
     )
 
     # Nodos desde los cuales se puede regresar al laboratorio.
     can_reach_lab = (
-        nx.descendants(reverse_graph, laboratory_node)
+        descendants(reverse_adjacency, laboratory_node)
         | {laboratory_node}
     )
 

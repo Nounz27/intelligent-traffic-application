@@ -11,7 +11,8 @@ Todos los archivos están en `data/processed/`.
 | `nodos_establecimientos_lima.csv` | 1,480 | 0.34 MB | Catálogo de laboratorios y farmacias |
 | `aristas_rutas_modeladas.csv` | 9,618 | 1.23 MB | Grafo abstracto de establecimientos con distancias y tiempos modelados |
 | `establecimientos_contraste_vial.csv` | 1,480 | 0.37 MB | Asocia cada establecimiento con un nodo de la red vial OSM |
-| `red_vial_lima.graphml` | 137,902 nodos / 360,846 aristas | 196.75 MB | Red vial dirigida de Lima usada para calcular las rutas |
+| `red_vial_lima.graphml` | 137,902 nodos / 360,846 aristas | 196.75 MB | Fuente original de la red vial; no se carga en el despliegue |
+| `red_vial_lima_compact.pkl.gz` | 137,902 nodos / 360,846 aristas | 20.2 MB | Artefacto que carga el backend para calcular las rutas |
 
 ## Relación entre los archivos
 
@@ -27,9 +28,9 @@ Nodo vial OSM (ID numérico)
 Ruta por avenidas y calles de Lima
 ```
 
-`nodos_establecimientos_lima.csv` describe los puntos de interés. `establecimientos_contraste_vial.csv` indica a qué nodo vial cercano pertenece cada punto. `red_vial_lima.graphml` aporta las calles, avenidas y vías expresas por las que realmente se calcula el recorrido.
+`nodos_establecimientos_lima.csv` describe los puntos de interés. `establecimientos_contraste_vial.csv` indica a qué nodo vial cercano pertenece cada punto. `red_vial_lima.graphml` aporta las calles, avenidas y vías expresas por las que realmente se calcula el recorrido; `red_vial_lima_compact.pkl.gz` contiene esa misma red en el formato compacto que carga el backend.
 
-`aristas_rutas_modeladas.csv` conserva un modelo más simple entre establecimientos. El backend lo carga para el grafo abstracto, el catálogo y pruebas de topología, pero el cálculo principal de rutas usa el GrafoML.
+`aristas_rutas_modeladas.csv` conserva un modelo más simple entre establecimientos. El backend lo carga para el grafo abstracto, el catálogo y pruebas de topología, pero el cálculo principal de rutas usa la red vial compacta.
 
 ## 1. nodos_establecimientos_lima.csv
 
@@ -93,7 +94,12 @@ Atributos relevantes de las aristas:
 
 Atributos de nodos: `x` (longitud) e `y` (latitud).
 
-El archivo es grande (~197 MB). Si no está presente en una copia del repositorio, debe generarse u obtenerse y colocarse exactamente en `data/processed/red_vial_lima.graphml`.
+El archivo es grande (~197 MB) y NetworkX requiere más de 2.5 GB de RAM para cargarlo, así que no se usa directamente en el despliegue. El backend carga `red_vial_lima_compact.pkl.gz`, un artefacto derivado que conserva nodos, aristas y geometrías en el formato compacto descrito en `backend/scripts/build_compact_graph.py`. Si cambia el GraphML, regenera el artefacto desde la raíz del repositorio:
+
+```bash
+pip install -r backend/scripts/requirements-build.txt
+python backend/scripts/build_compact_graph.py
+```
 
 ## Cómo se usa la información de tráfico
 

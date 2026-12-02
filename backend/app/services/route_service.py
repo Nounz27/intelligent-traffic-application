@@ -63,17 +63,14 @@ def execute_road_algorithm(algorithm, origin_node, destination_node, road_data, 
 
 
 def _edge_geometry(edge, origin_id, destination_id, traffic_network):
-    geometry = edge.get("geometry_object")
-    if geometry is None:
+    geometry_points = edge.get("geometry_points")
+    if not geometry_points:
         coordinates = traffic_network["coordinates"]
         start = coordinates[origin_id]
         end = coordinates[destination_id]
         return [[start["latitud"], start["longitud"]], [end["latitud"], end["longitud"]]]
 
-    parts = geometry.geoms if geometry.geom_type == "MultiLineString" else [geometry]
-    points = []
-    for part in parts:
-        points.extend([[float(lat), float(lon)] for lon, lat in part.coords])
+    points = [[float(lat), float(lon)] for lat, lon in geometry_points]
 
     if not points:
         coordinates = traffic_network["coordinates"]

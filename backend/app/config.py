@@ -29,10 +29,9 @@ class Config:
     # Peso utilizado para calcular la ruta.
     DEFAULT_WEIGHT = "tiempo_estimado_min"
 
-    ROAD_GRAPH_FILE = (
-    DATA_DIR / "red_vial_lima.graphml"
-    )
+    # Artefacto compacto generado por backend/scripts/build_compact_graph.py.
+    # Mantiene el mismo contenido que el GraphML, pero se carga en una fracción
+    # de la memoria necesaria para construir un objeto NetworkX.
+    ROAD_GRAPH_FILE = DATA_DIR / "red_vial_lima_compact.pkl.gz"
 
-    ROAD_MAPPING_FILE = (
-    DATA_DIR / "establecimientos_contraste_vial.csv"
-    )
+    ROAD_MAPPING_FILE = DATA_DIR / "establecimientos_contraste_vial.csv"

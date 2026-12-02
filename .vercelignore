@@ -1,0 +1,12 @@
+# El GraphML original (197 MB) no se usa en tiempo de ejecución.
+# El backend carga data/processed/red_vial_lima_compact.pkl.gz.
+data/processed/red_vial_lima.graphml
+
+# Artefactos locales que no deben subirse a Vercel.
+.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+backend/tests/
+frontend/node_modules/
+frontend/dist/

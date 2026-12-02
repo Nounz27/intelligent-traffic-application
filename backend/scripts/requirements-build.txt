@@ -1,0 +1,4 @@
+# Dependencias solo para regenerar data/processed/red_vial_lima_compact.pkl.gz
+# a partir del GraphML original. No se instalan en el despliegue.
+networkx>=3.4,<4.0
+shapely>=2.0,<3.0

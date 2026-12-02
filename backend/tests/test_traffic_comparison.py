@@ -54,7 +54,7 @@ def test_traffic_model_varies_by_road_and_profile():
                 "base_congestion_factor": 1.22,
                 "corridor_factor": corridor_factor("Avenida Javier Prado"),
                 "segment_factor": 1.05,
-                "geometry_object": None,
+                "geometry_points": [],
             },
             {
                 "origin": 2, "destination": 3,
@@ -63,7 +63,7 @@ def test_traffic_model_varies_by_road_and_profile():
                 "base_congestion_factor": 1.38,
                 "corridor_factor": corridor_factor("Calle 2"),
                 "segment_factor": 0.92,
-                "geometry_object": None,
+                "geometry_points": [],
             },
         ],
     }
@@ -96,7 +96,7 @@ def _synthetic_route_data():
             "base_congestion_factor": 1.22,
             "corridor_factor": 1.0,
             "segment_factor": 1.0,
-            "geometry_object": None,
+            "geometry_points": [],
         })
     road_data = {
         "coordinates": coordinates,

@@ -11,8 +11,9 @@ Las dependencias están en `requirements.txt`:
 - **Flask** para la API HTTP.
 - **Flask-Cors** para permitir las peticiones del frontend Vue.
 - **pandas** para leer los CSV procesados.
-- **OSMnx / NetworkX** para cargar y consultar el grafo GraphML.
 - **pytest** para las pruebas unitarias.
+
+En tiempo de ejecución no se usan OSMnx, NetworkX ni Shapely. El backend carga un artefacto compacto (`red_vial_lima_compact.pkl.gz`) que se genera offline desde el GraphML con `backend/scripts/build_compact_graph.py`.
 
 ## Estructura del código
 
@@ -36,6 +37,9 @@ backend/
 │   └── utils/
 │       └── geo.py                  # distancia Haversine
 ├── tests/
+├── scripts/
+│   ├── build_compact_graph.py      # convierte el GraphML en el artefacto compacto
+│   └── requirements-build.txt      # dependencias solo para esa conversión
 ├── run.py
 └── requirements.txt
 ```
@@ -53,12 +57,21 @@ python run.py
 
 El servidor queda disponible en `http://127.0.0.1:5000`. `run.py` activa el modo debug, por lo que se reinicia automáticamente al cambiar el código.
 
+### Regenerar la red vial compacta
+
+El despliegue usa `data/processed/red_vial_lima_compact.pkl.gz`. Solo hace falta regenerarlo si cambia `data/processed/red_vial_lima.graphml`. Desde la raíz del repositorio:
+
+```bash
+pip install -r backend/scripts/requirements-build.txt
+python backend/scripts/build_compact_graph.py
+```
+
 ### Configuración
 
 `app/config.py` define:
 
 - `NODES_FILE` y `EDGES_FILE`: CSV de establecimientos y aristas modeladas.
-- `ROAD_GRAPH_FILE`: grafo vial `red_vial_lima.graphml`.
+- `ROAD_GRAPH_FILE`: artefacto compacto `red_vial_lima_compact.pkl.gz`.
 - `ROAD_MAPPING_FILE`: correspondencia entre establecimientos y nodos viales.
 - `FRONTEND_ORIGIN`: orígenes permitidos por CORS. Por defecto acepta `localhost:5173` y `127.0.0.1:5173`; puede sobrescribirse con la variable de entorno `FRONTEND_ORIGIN`.
 - `HEURISTIC_SPEED_KPH`: velocidad optimista de 60 km/h usada por la heurística de A*.
@@ -71,9 +84,9 @@ Todas las rutas de datos se resuelven respecto a `data/processed/` del proyecto.
 `create_app()` prepara dos estructuras en `app.extensions`:
 
 - **`graph_data`**: proviene de los CSV. Contiene información de establecimientos, coordenadas y un grafo abstracto usado principalmente por el catálogo y las pruebas de topología.
-- **`road_data`**: proviene del GraphML y del CSV de contraste vial. Contiene el grafo dirigido de Lima, coordenadas de nodos viales, catálogo de aristas con atributos de tráfico y el mapeo de cada establecimiento a su nodo vial cercano.
+- **`road_data`**: proviene del artefacto compacto y del CSV de contraste vial. Contiene el grafo dirigido de Lima, coordenadas de nodos viales, catálogo de aristas con atributos de tráfico y el mapeo de cada establecimiento a su nodo vial cercano.
 
-El GraphML ocupa aproximadamente 197 MB y contiene más de 360 mil aristas dirigidas, por lo que el arranque puede tardar unos segundos. `get_traffic_network()` mantiene en caché una sola combinación de escenario y franja horaria para no duplicar esa memoria; la comparación de algoritmos usa la misma combinación.
+El GraphML original ocupa aproximadamente 197 MB y contiene más de 360 mil aristas dirigidas. Cargarlo con NetworkX exige más de 2.5 GB de RAM, por encima de lo disponible en un plan gratuito de Vercel. Por eso se usa `red_vial_lima_compact.pkl.gz` (~20 MB), que guarda solo los campos necesarios y se carga en unos 15 segundos con un pico de ~500 MB. `get_traffic_network()` mantiene en caché una sola combinación de escenario y franja horaria para no duplicar esa memoria; la comparación de algoritmos usa la misma combinación.
 
 ## Endpoints
 

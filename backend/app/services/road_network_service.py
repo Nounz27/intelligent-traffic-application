@@ -1,11 +1,12 @@
+import gzip
 import hashlib
 import math
+import pickle
 import re
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
-import networkx as nx
 import pandas as pd
 
 
@@ -137,49 +138,72 @@ def congestion_level(factor):
     return "severe", "#DC2626"
 
 
-def load_road_network(graphml_file: Path, mapping_file: Path, establishment_ids) -> dict:
-    if not graphml_file.exists():
-        raise FileNotFoundError(f"No se encontró la red vial: {graphml_file}")
+def _load_compact_graph(graph_file: Path) -> dict:
+    with gzip.open(graph_file, "rb") as source:
+        payload = pickle.load(source)
+
+    if (
+        not isinstance(payload, dict)
+        or payload.get("format") != "intelligent-traffic-compact-graph"
+        or payload.get("version") != 1
+    ):
+        raise ValueError("El archivo de red vial no tiene el formato compacto esperado.")
+
+    return payload
+
+
+def load_road_network(graph_file: Path, mapping_file: Path, establishment_ids) -> dict:
+    if not graph_file.exists():
+        raise FileNotFoundError(f"No se encontró la red vial: {graph_file}")
     if not mapping_file.exists():
         raise FileNotFoundError(f"No se encontró el mapeo vial: {mapping_file}")
 
-    graph = nx.read_graphml(graphml_file)
+    compact = _load_compact_graph(graph_file)
 
-    # GraphML guarda los ids de nodo como texto. El CSV de mapeo y el resto
-    # de la aplicación trabajan con enteros, igual que hacía osmnx.
-    def _normalize_node_id(value):
-        try:
-            return int(value)
-        except (TypeError, ValueError):
-            return value
-
-    graph = nx.relabel_nodes(graph, _normalize_node_id, copy=False)
-    
-    if not graph.is_directed():
-        raise ValueError("La red vial debe ser dirigida.")
-
+    # El artefacto compacto guarda (id, longitud, latitud) por nodo.
     coordinates = {
-        node_id: {"latitud": float(data["y"]), "longitud": float(data["x"])}
-        for node_id, data in graph.nodes(data=True)
+        int(node_id): {
+            "latitud": float(latitude),
+            "longitud": float(longitude),
+        }
+        for node_id, longitude, latitude in compact["nodes"]
     }
 
     edge_catalog = []
-    for u, v, key, data in graph.edges(keys=True, data=True):
-        length_m = float(data.get("length", 0))
-        speed_kph = float(data.get("speed_kph", 0) or 0)
+    for raw_edge in compact["edges"]:
+        (
+            origin,
+            destination,
+            key,
+            length_m,
+            speed_kph,
+            highway,
+            name,
+            lanes,
+            geometry_points,
+        ) = raw_edge
+
+        try:
+            length_m = float(length_m)
+            speed_kph = float(speed_kph)
+        except (TypeError, ValueError):
+            continue
+
         if length_m <= 0 or speed_kph <= 0 or not math.isfinite(length_m + speed_kph):
             continue
 
-        highway = _road_class(data.get("highway"))
-        road_name = _first_value(data.get("name"), "Vía sin nombre")
+        highway = _road_class(highway)
+        road_name = _first_value(name, "Vía sin nombre")
         base_factor = ROAD_CLASS_FACTORS.get(highway, 1.35)
         corridor = corridor_factor(road_name)
-        segment = _segment_variation(u, v, key) * _lane_factor(data.get("lanes"))
-        geometry = data.get("geometry")
+        segment = (
+            _segment_variation(int(origin), int(destination), key)
+            * _lane_factor(lanes)
+        )
 
         edge_catalog.append({
-            "origin": u,
-            "destination": v,
+            "origin": int(origin),
+            "destination": int(destination),
             "length_km": length_m / 1000.0,
             "speed_kph": speed_kph,
             "road_class": highway,
@@ -187,7 +211,7 @@ def load_road_network(graphml_file: Path, mapping_file: Path, establishment_ids)
             "base_congestion_factor": base_factor,
             "corridor_factor": corridor,
             "segment_factor": segment,
-            "geometry_object": geometry,
+            "geometry_points": geometry_points or [],
         })
 
     mapping_df = pd.read_csv(mapping_file)
@@ -211,13 +235,12 @@ def load_road_network(graphml_file: Path, mapping_file: Path, establishment_ids)
         raise ValueError("Hay establecimientos sin asociación vial.")
 
     return {
-        "graph": graph,
         "coordinates": coordinates,
         "edge_catalog": edge_catalog,
         "establishment_road_nodes": establishment_road_nodes,
         "snap_distances": snap_distances,
-        "node_count": graph.number_of_nodes(),
-        "edge_count": graph.number_of_edges(),
+        "node_count": len(coordinates),
+        "edge_count": len(compact["edges"]),
         "scenario_cache": {},
     }
 
@@ -267,7 +290,7 @@ def get_traffic_network(
             "effective_speed_kph": effective_speed,
             "road_class": raw["road_class"],
             "road_name": raw["road_name"],
-            "geometry_object": raw["geometry_object"],
+            "geometry_points": raw["geometry_points"],
         }
         pair = (raw["origin"], raw["destination"])
         if pair not in best_edges or travel_time_min < best_edges[pair]["time"]:

@@ -73,9 +73,7 @@ python backend/scripts/build_compact_graph.py
 - `NODES_FILE` y `EDGES_FILE`: CSV de establecimientos y aristas modeladas.
 - `ROAD_GRAPH_FILE`: artefacto compacto `red_vial_lima_compact.pkl.gz`.
 - `ROAD_MAPPING_FILE`: correspondencia entre establecimientos y nodos viales.
-- `FRONTEND_ORIGIN`: orígenes permitidos por CORS. Por defecto acepta `localhost:5173` y `127.0.0.1:5173`; puede sobrescribirse con la variable de entorno `FRONTEND_ORIGIN`.
-- `HEURISTIC_SPEED_KPH`: velocidad optimista de 60 km/h usada por la heurística de A*.
-- `DEFAULT_WEIGHT`: constante heredada (`tiempo_estimado_min`); actualmente no interviene en el cálculo de rutas sobre la red vial.
+- `FRONTEND_ORIGIN`: orígenes permitidos por CORS. Por defecto acepta `localhost:5173` y `127.0.0.1:5173`; puede sobrescribirse con la variable de entorno `FRONTEND_ORIGIN` (una sola URL).
 
 Todas las rutas de datos se resuelven respecto a `data/processed/` del proyecto. Si falta alguno de los archivos, `create_app()` falla al iniciar.
 
@@ -86,7 +84,7 @@ Todas las rutas de datos se resuelven respecto a `data/processed/` del proyecto.
 - **`graph_data`**: proviene de los CSV. Contiene información de establecimientos, coordenadas y un grafo abstracto usado principalmente por el catálogo y las pruebas de topología.
 - **`road_data`**: proviene del artefacto compacto y del CSV de contraste vial. Contiene el grafo dirigido de Lima, coordenadas de nodos viales, catálogo de aristas con atributos de tráfico y el mapeo de cada establecimiento a su nodo vial cercano.
 
-El GraphML original ocupa aproximadamente 197 MB y contiene más de 360 mil aristas dirigidas. Cargarlo con NetworkX exige más de 2.5 GB de RAM, por encima de lo disponible en un plan gratuito de Vercel. Por eso se usa `red_vial_lima_compact.pkl.gz` (~20 MB), que guarda solo los campos necesarios y se carga en unos 15 segundos con un pico de ~500 MB. `get_traffic_network()` mantiene en caché una sola combinación de escenario y franja horaria para no duplicar esa memoria; la comparación de algoritmos usa la misma combinación.
+El GraphML original ocupa aproximadamente 197 MB y contiene más de 360 mil aristas dirigidas. Cargarlo con NetworkX exige más de 2.5 GB de RAM, por encima de lo disponible en un plan gratuito de Vercel. Por eso se usa `red_vial_lima_compact.pkl.gz` (~20 MB), que guarda solo los campos necesarios y se carga en unos 15-30 segundos con un pico de ~500 MB. `get_traffic_network()` mantiene en caché una sola combinación de escenario y franja horaria para no duplicar esa memoria; la comparación de algoritmos usa la misma combinación.
 
 ## Endpoints
 
@@ -191,7 +189,7 @@ Cuando `include_return` es `true`, `outbound.metrics.return_time_min` se complet
 
 Ambos algoritmos usan una cola de prioridad (`heapq`) sobre la adyacencia de la red vial y devuelven ruta, costo, nodos explorados, aristas evaluadas y tiempo de ejecución.
 
-- **A\*** (`algorithms/astar.py`): prioriza `costo acumulado + heurística`. La heurística es la distancia Haversine al destino convertida a minutos con una velocidad optimista de 60 km/h, por lo que es admisible. En la aplicación optimiza `time`, es decir, minutos con tráfico.
+- **A\*** (`algorithms/astar.py`): prioriza `costo acumulado + heurística`. La heurística es la distancia Haversine al destino convertida a minutos con la máxima velocidad efectiva de la red en el escenario activo, por lo que es admisible. En la aplicación optimiza `time`, es decir, minutos con tráfico.
 - **Dijkstra** (`algorithms/dijkstra.py`): prioriza solo el costo acumulado. En la aplicación optimiza `distance`, es decir, kilómetros de vía.
 
 La diferencia de objetivos es intencional: la ruta más corta no siempre es la más rápida cuando se modela la congestión por avenida y tramo. Aun así, las métricas de tiempo de ambas rutas se calculan con el mismo modelo de tráfico.

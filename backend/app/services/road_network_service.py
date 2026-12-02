@@ -320,17 +320,3 @@ def get_traffic_network(
     }
     road_data["scenario_cache"][cache_key] = scenario_data
     return scenario_data
-
-
-def get_traffic_options() -> dict:
-    """Opciones válidas para los selectores de tráfico del frontend."""
-    return {
-        "scenarios": [
-            {"id": key, "label": value["label"]}
-            for key, value in TRAFFIC_SCENARIOS.items()
-        ],
-        "profiles": [
-            {"id": key, "label": value["label"]}
-            for key, value in TRAFFIC_PROFILES.items()
-        ],
-    }

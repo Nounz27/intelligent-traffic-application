@@ -257,7 +257,7 @@ Para ejecutar la aplicación se deben iniciar el backend y el frontend por separ
 ### 1. Clonar el repositorio
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>`
+git clone https://github.com/Nounz27/intelligent-traffic-application.git
 ```
 
 Ingresar al directorio del proyecto:
@@ -304,7 +304,7 @@ El backend estará disponible en:
 http://127.0.0.1:5000 | http://127.0.0.1:5000/api/health
 ```
 
-La API carga los archivos CSV y construye la representación del grafo durante el inicio del servidor.
+La API carga los CSV de establecimientos y el artefacto compacto de la red vial durante el inicio del servidor.
 
 ### 3. Configurar el frontend
 
@@ -420,6 +420,33 @@ python -m pytest
 ```
 
 Las pruebas verifican que A* y Dijkstra encuentren el camino esperado, que sus objetivos pueden producir rutas distintas, que el modelo de tráfico varía por corredor y franja horaria, que el tiempo de retorno se expone como métrica y que la validación de la solicitud acepta el perfil de tráfico correcto.
+
+## Despliegue
+
+La versión publicada usa dos servicios gratuitos:
+
+| Componente | Plataforma | URL |
+| --- | --- | --- |
+| Backend Flask | Vercel Hobby | `https://intelligent-traffic-application.vercel.app` |
+| Frontend Vue | Firebase Hosting | `https://lcu20231c524.web.app` |
+
+El backend se redespliega automáticamente al hacer push a `main`, porque el proyecto de Vercel está conectado al repositorio. El frontend se compila apuntando a la API de Vercel y se publica con Firebase CLI:
+
+```bash
+cd frontend
+npm ci
+VITE_API_BASE_URL=https://intelligent-traffic-application.vercel.app/api npm run build
+firebase deploy --only hosting
+```
+
+En Vercel, la variable `FRONTEND_ORIGIN` debe contener el dominio de Firebase (`https://lcu20231c524.web.app`) para que CORS permita las peticiones. El primer request tras un periodo de inactividad puede tardar 15-30 s mientras se carga el artefacto compacto de la red vial.
+
+El repositorio también incluye un `Dockerfile` para ejecutar el backend en un contenedor:
+
+```bash
+docker build -t ruta-medica-backend .
+docker run -p 8080:8080 ruta-medica-backend
+```
 
 ## Estado del proyecto
 

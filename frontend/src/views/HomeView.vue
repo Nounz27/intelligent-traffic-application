@@ -511,6 +511,14 @@ function resetForm() {
             Comparar A* y Dijkstra (análisis completo)
           </button>
 
+          <p
+            v-if="errorMessage"
+            class="error-message"
+            role="alert"
+          >
+            {{ errorMessage }}
+          </p>
+
         </section>
 
         <!-- RESULTS -->

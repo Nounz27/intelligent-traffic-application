@@ -52,6 +52,24 @@ VITE_API_BASE_URL=http://127.0.0.1:5000/api
 
 Se puede copiar `.env.example` como `.env` y editarlo. Si no se define la variable, se usa la dirección anterior por defecto.
 
+En producción el frontend se compila apuntando al backend desplegado en Vercel:
+
+```bash
+VITE_API_BASE_URL=https://intelligent-traffic-application.vercel.app/api npm run build
+```
+
+## Despliegue en Firebase Hosting
+
+El proyecto de Firebase es `lcu20231c524` (ver `.firebaserc`). Para publicar una versión nueva:
+
+```bash
+npm ci
+VITE_API_BASE_URL=https://intelligent-traffic-application.vercel.app/api npm run build
+firebase deploy --only hosting
+```
+
+La aplicación queda en `https://lcu20231c524.web.app`. El backend debe tener ese dominio en la variable de entorno `FRONTEND_ORIGIN` para que CORS permita las peticiones.
+
 El mapa también admite una variable opcional `VITE_MAP_TILE_URL` para cambiar el proveedor de tiles; por defecto usa `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
 
 ## Estructura del código
